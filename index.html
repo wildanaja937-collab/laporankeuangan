@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FinDash - Pro Investor Edition</title>
+
+    <!-- Library untuk Generate PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        /* === KUNCI DESAIN: VAR & RESET === */
+        :root {
+            --bg-body: #000000;
+            --bg-glow: radial-gradient(circle at 10% 0%, rgba(255, 255, 255, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 90% 100%, rgba(96, 165, 250, 0.1) 0%, transparent 50%);
+
+            --text-primary: #ffffff;
+            --text-secondary: #a1a1aa;
+
+            --glass-base: rgba(255, 255, 255, 0.05);
+            --glass-blur: blur(24px);
+            --glass-border: 1px solid rgba(255, 255, 255, 0.15);
+            --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+
+            --accent-green: #4ade80;
+            --accent-red: #f87171;
+            --accent-blue: #60a5fa;
+            --accent-yellow: #fbbf24;
+            --accent-purple: #c084fc;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-body);
+            background-image: var(--bg-glow);
+            background-attachment: fixed;
+            color: var(--text-primary);
+            padding: 20px;
+            padding-bottom: 50px;
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 5px;
+            position: relative;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            margin-bottom: 5px;
+            letter-spacing: 0.5px;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* === TOMBOL PDF === */
+        .btn-pdf {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: 0.2s;
+        }
+
+        .btn-pdf:active {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(0.95);
+        }
+
+        /* === ZONA STYLING === */
+        .zone {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .zone.invest-zone {
+            border: 1px solid rgba(96, 165, 250, 0.3);
+            background: rgba(96, 165, 250, 0.03);
+        }
+
+        .zone-header {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .zone-header::before {
+            content: '';
+            display: block;
+            width: 4px;
+            height: 18px;
+            background: #ffffff;
+            border-radius: 4px;
+        }
+
+        .invest-zone .zone-header::before {
+            background: var(--accent-blue);
+        }
+
+        .section-title {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin: 20px 0 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 5px;
+        }
+
+        /* === DASHBOARD CARDS === */
+        .summary {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .summary-full {
+            grid-column: 1 / -1;
+        }
+
+        .card {
+            background: var(--glass-base);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: var(--glass-border);
+            padding: 15px;
+            border-radius: 16px;
+        }
+
+        .card-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .card-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .summary-full .card-value {
+            font-size: 1.8rem;
+        }
+
+        .text-green {
+            color: var(--accent-green);
+        }
+
+        .text-red {
+            color: var(--accent-red);
+        }
+
+        .text-blue {
+            color: var(--accent-blue);
+            text-shadow: 0 0 15px rgba(96, 165, 250, 0.4);
+        }
+
+        .text-purple {
+            color: var(--accent-purple);
+            text-shadow: 0 0 15px rgba(192, 132, 252, 0.4);
+        }
+
+        /* === CANVAS CHART === */
+        .chart-container {
+            margin-bottom: 20px;
+            padding: 15px 10px 10px 10px;
+            position: relative;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100px;
+            display: block;
+        }
+
+        .chart-title {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        /* === QUICK TAGS === */
+        .quick-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .tag {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: var(--text-secondary);
+            transition: 0.2s;
+        }
+
+        .tag:active {
+            transform: scale(0.95);
+        }
+
+        .tag-income {
+            border-color: rgba(74, 222, 128, 0.3);
+            color: var(--accent-green);
+        }
+
+        .tag-expense {
+            border-color: rgba(248, 113, 113, 0.3);
+            color: var(--accent-red);
+        }
+
+        .tag-invest-in {
+            border-color: rgba(96, 165, 250, 0.3);
+            color: var(--accent-blue);
+        }
+
+        .tag-invest-out {
+            border-color: rgba(251, 191, 36, 0.3);
+            color: var(--accent-yellow);
+        }
+
+        /* === INPUT FORMS === */
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 14px;
+            background-color: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: 0.2s;
+            color-scheme: dark;
+        }
+
+        input::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: rgba(255, 255, 255, 0.5);
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        select option {
+            background-color: #111;
+            color: #fff;
+        }
+
+        /* === BUTTONS === */
+        .btn-submit {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-submit::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 40%;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, transparent 100%);
+            border-radius: 12px 12px 0 0;
+        }
+
+        .btn-submit:active {
+            transform: scale(0.97) translateY(1px);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-invest {
+            background: rgba(96, 165, 250, 0.2);
+            border-color: rgba(96, 165, 250, 0.5);
+        }
+
+        .btn-trade {
+            background: rgba(192, 132, 252, 0.2);
+            border-color: rgba(192, 132, 252, 0.5);
+            color: #f3e8ff;
+        }
+
+        .btn-sell {
+            background: rgba(248, 113, 113, 0.2);
+            border-color: rgba(248, 113, 113, 0.5);
+            color: #fee2e2;
+        }
+
+        /* === RIWAYAT LIST === */
+        ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .history-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: var(--glass-border);
+            border-radius: 12px;
+            padding: 12px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-info {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+        }
+
+        .history-desc {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .history-meta {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+            line-height: 1.4;
+        }
+
+        .history-amount-action {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            justify-content: flex-end;
+        }
+
+        .history-amount {
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .delete-btn {
+            background: rgba(248, 113, 113, 0.1);
+            color: var(--accent-red);
+            width: auto;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            border: 1px solid rgba(248, 113, 113, 0.3);
+            box-shadow: none;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: 600;
+        }
+
+        .delete-btn:active {
+            transform: scale(0.9);
+        }
+
+        .delete-btn::before {
+            display: none;
+        }
+
+        .sell-btn-small {
+            background: rgba(251, 191, 36, 0.15);
+            color: var(--accent-yellow);
+            border-color: rgba(251, 191, 36, 0.4);
+        }
+
+        /* === MODAL POP-UP STYLING === */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: 0.3s;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-card {
+            background: #0f172a;
+            border: 1px solid rgba(192, 132, 252, 0.4);
+            border-radius: 24px;
+            padding: 25px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+            transform: translateY(20px);
+            transition: 0.3s;
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>FinDash</h1>
+            <p class="subtitle">Multi-Asset Tracker</p>
+            <button onclick="downloadPDF()" class="btn-pdf">📄 Unduh Laporan PDF</button>
+        </header>
+
+        <!-- =======================================
+             ZONA 1: DOMPET UTAMA 
+             ======================================= -->
+        <div class="zone">
+            <div class="zone-header">Dompet Utama</div>
+
+            <div class="summary">
+                <div class="card summary-full">
+                    <span class="card-label">Saldo Aktif Dompet / Bank Jago</span>
+                    <span class="card-value" id="balance">Rp 0</span>
+                </div>
+                <div class="card">
+                    <span class="card-label">Pemasukan</span>
+                    <span class="card-value text-green" id="income">Rp 0</span>
+                </div>
+                <div class="card">
+                    <span class="card-label">Pengeluaran</span>
+                    <span class="card-value text-red" id="expense">Rp 0</span>
+                </div>
+            </div>
+
+            <div class="card chart-container">
+                <span class="chart-title">Tren Dompet</span>
+                <canvas id="walletChart" width="800" height="200"></canvas>
+            </div>
+
+            <div class="quick-tags">
+                <span class="tag tag-income" onclick="setQuickTag('main', 'Gaji / Uang Saku', 'income')">+ Uang
+                    Masuk</span>
+                <span class="tag tag-expense" onclick="setQuickTag('main', 'Jajan / Beli Makan', 'expense')">- Jajan /
+                    Makan</span>
+                <span class="tag tag-expense" onclick="setQuickTag('main', 'Beli Kebutuhan', 'expense')">-
+                    Belanja</span>
+            </div>
+
+            <form id="form-main">
+                <input type="text" id="desc-main" placeholder="Keterangan Transaksi" required>
+                <div class="form-row">
+                    <input type="text" id="amount-main" placeholder="Nominal (Rp)" inputmode="numeric" required>
+                    <input type="date" id="date-main" required>
+                </div>
+                <select id="type-main">
+                    <option value="income">Catat Pemasukan (+)</option>
+                    <option value="expense">Catat Pengeluaran (-)</option>
+                </select>
+                <button type="submit" class="btn-submit">Simpan Transaksi Harian</button>
+            </form>
+
+            <div class="section-title">Riwayat Dompet</div>
+            <ul id="history-list-main"></ul>
+        </div>
+
+        <!-- =======================================
+             ZONA 2: PORTOFOLIO INVESTASI
+             ======================================= -->
+        <div class="zone invest-zone">
+            <div class="zone-header">Portofolio Investasi</div>
+
+            <!-- RINGKASAN PORTFOLIO TERINTEGRASI -->
+            <div class="summary">
+                <div class="card summary-full">
+                    <span class="card-label">Total Nilai Portofolio Keseluruhan</span>
+                    <span class="card-value text-blue" id="total-portofolio">Rp 0</span>
+                </div>
+                <div class="card">
+                    <span class="card-label">Cash RDN (Siap Pakai/Tarik)</span>
+                    <span class="card-value text-green" id="invest-cash">Rp 0</span>
+                </div>
+                <div class="card">
+                    <span class="card-label">Modal Aset Berjalan</span>
+                    <span class="card-value text-purple" id="invest-asset">Rp 0</span>
+                </div>
+            </div>
+
+            <div class="quick-tags">
+                <span class="tag tag-invest-in"
+                    onclick="setQuickTag('invest', 'Deposit Modal (Stockbit / Exchange)', 'deposit_invest')">Top Up
+                    Modal</span>
+                <span class="tag tag-invest-out"
+                    onclick="setQuickTag('invest', 'Withdraw Cash ke Dompet', 'withdraw_invest')">Withdraw Cash</span>
+            </div>
+
+            <form id="form-invest">
+                <input type="text" id="desc-invest" placeholder="Keterangan (Topup RDN / Exchange)" required>
+                <div class="form-row">
+                    <input type="text" id="amount-invest" placeholder="Nominal (Rp)" inputmode="numeric" required>
+                    <input type="date" id="date-invest" required>
+                </div>
+                <select id="type-invest">
+                    <option value="deposit_invest">Tambah Modal (Uang Pindah ke Cash RDN)</option>
+                    <option value="withdraw_invest">Tarik Modal (Cash RDN Kembali ke Dompet)</option>
+                </select>
+                <button type="submit" class="btn-submit btn-invest">Eksekusi Alokasi Dana</button>
+            </form>
+
+            <!-- SUB-ZONA: JURNAL TRADING / ASET -->
+            <div class="section-title" style="color: var(--accent-purple); border-color: rgba(192, 132, 252, 0.3);">
+                Jurnal Trading & Aset Aktif</div>
+            <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 12px;">Catat pembelian aset di
+                sini (Akan memotong Saldo Cash RDN).</p>
+
+            <form id="form-trade">
+                <input type="text" id="desc-trade" placeholder="Nama Aset (Contoh: BBCA / SOL)" required>
+                <div class="form-row">
+                    <input type="text" id="buy-trade" placeholder="Harga Beli (Rp)" inputmode="numeric" required>
+                    <input type="number" step="any" id="qty-trade" placeholder="Jumlah (Lot/Koin)" required>
+                </div>
+                <div class="form-row">
+                    <input type="text" id="value-trade" placeholder="Total Modal Dimasukkan (Rp)" inputmode="numeric"
+                        required>
+                    <input type="date" id="date-trade" required>
+                </div>
+                <button type="submit" class="btn-submit btn-trade">Catat Beli Aset</button>
+            </form>
+
+            <ul id="history-list-trade"></ul>
+
+            <div class="section-title" style="margin-top: 30px;">Riwayat Mutasi Modal RDN (In/Out)</div>
+            <ul id="history-list-invest"></ul>
+        </div>
+
+    </div>
+
+    <!-- =======================================
+         MODAL POP-UP (UNTUK JUAL ASET)
+         ======================================= -->
+    <div id="sell-modal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="zone-header" style="color: var(--accent-yellow);">Jual Aset (TP/CL)</div>
+            <p id="sell-asset-name" style="margin-bottom: 15px; font-weight: bold; font-size: 1.1rem; color: #fff;"></p>
+            <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 15px;">Uang yang kamu masukkan di
+                bawah ini akan **otomatis kembali** menjadi Saldo Cash RDN kamu.</p>
+
+            <form id="form-sell" style="margin-bottom: 0;">
+                <input type="hidden" id="sell-id">
+                <input type="date" id="sell-date" style="margin-bottom: 12px;" required>
+                <div class="form-row">
+                    <!-- PERUBAHAN UTAMA: Input langsung Total Uang agar akurat untuk Saham/Crypto -->
+                    <input type="number" step="any" id="sell-qty" placeholder="Jml Dijual (Lot/Koin)" required>
+                    <input type="text" id="sell-total-value" placeholder="Total Hasil Jual (Rp)" inputmode="numeric"
+                        required>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button type="button" class="btn-submit" style="background: rgba(255,255,255,0.05);"
+                        onclick="closeModal()">Batal</button>
+                    <button type="submit" class="btn-submit btn-sell">Konfirmasi Jual</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- === JAVASCRIPT LOGIC === -->
+    <script>
+        const formMain = document.getElementById('form-main');
+        const formInvest = document.getElementById('form-invest');
+        const formTrade = document.getElementById('form-trade');
+        const formSell = document.getElementById('form-sell');
+
+        const historyListMain = document.getElementById('history-list-main');
+        const historyListInvest = document.getElementById('history-list-invest');
+        const historyListTrade = document.getElementById('history-list-trade');
+
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('date-main').value = today;
+        document.getElementById('date-invest').value = today;
+        document.getElementById('date-trade').value = today;
+        document.getElementById('sell-date').value = today;
+
+        let transactions = JSON.parse(localStorage.getItem('finDash_zones_data')) || [];
+        let activeTrades = JSON.parse(localStorage.getItem('finDash_trades_v4_data')) || [];
+
+        // === FORMATTER ANGKA RIBUAN ===
+        function formatRupiahInput(e) {
+            let value = e.target.value.replace(/[^0-9]/g, '');
+            if (value) { e.target.value = parseInt(value, 10).toLocaleString('id-ID'); }
+            else { e.target.value = ''; }
+        }
+
+        document.getElementById('amount-main').addEventListener('input', formatRupiahInput);
+        document.getElementById('amount-invest').addEventListener('input', formatRupiahInput);
+        document.getElementById('buy-trade').addEventListener('input', formatRupiahInput);
+        document.getElementById('value-trade').addEventListener('input', formatRupiahInput);
+        document.getElementById('sell-total-value').addEventListener('input', formatRupiahInput);
+
+        function setQuickTag(zone, descText, typeValue) {
+            document.getElementById(`desc-${zone}`).value = descText;
+            document.getElementById(`type-${zone}`).value = typeValue;
+            document.getElementById(`amount-${zone}`).focus();
+        }
+
+        // --- DASHBOARD KESELURUHAN ---
+        function updateDashboard() {
+            let totalIncome = 0, totalExpense = 0;
+            let investCash = 0; // Cash RDN
+
+            transactions.forEach(trx => {
+                if (trx.type === 'income') totalIncome += trx.amount;
+                if (trx.type === 'expense') totalExpense += trx.amount;
+
+                if (trx.type === 'deposit_invest') { totalExpense += trx.amount; investCash += trx.amount; }
+                if (trx.type === 'withdraw_invest') { totalIncome += trx.amount; investCash -= trx.amount; }
+
+                // MEKANISME: Potong / Tambah Saldo RDN otomatis dari transaksi Jual/Beli
+                if (trx.type === 'buy_asset') { investCash -= trx.amount; }
+                if (trx.type === 'sell_asset') { investCash += trx.amount; }
+            });
+
+            // Kalkulasi Total Aset Aktif
+            let activeAssetValue = 0;
+            activeTrades.forEach(trade => {
+                activeAssetValue += trade.totalValue;
+            });
+
+            const balance = totalIncome - totalExpense;
+            const totalPortofolio = investCash + activeAssetValue; // GABUNGAN CASH DAN ASET
+            const formatRupiah = (num) => `Rp ${num.toLocaleString('id-ID')}`;
+
+            document.getElementById('balance').innerText = formatRupiah(balance);
+            document.getElementById('income').innerText = `+ ${formatRupiah(totalIncome)}`;
+            document.getElementById('expense').innerText = `- ${formatRupiah(totalExpense)}`;
+
+            // Render 3 Kolom Portofolio
+            document.getElementById('invest-cash').innerText = formatRupiah(investCash);
+            document.getElementById('invest-asset').innerText = formatRupiah(activeAssetValue);
+            document.getElementById('total-portofolio').innerText = formatRupiah(totalPortofolio);
+
+            drawChart();
+        }
+
+        // FUNGSI CEK SALDO RDN MURNI
+        function getInvestCash() {
+            let cash = 0;
+            transactions.forEach(trx => {
+                if (trx.type === 'deposit_invest' || trx.type === 'sell_asset') cash += trx.amount;
+                if (trx.type === 'withdraw_invest' || trx.type === 'buy_asset') cash -= trx.amount;
+            });
+            return cash;
+        }
+
+        function drawChart() {
+            const canvas = document.getElementById('walletChart');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            let currentBalance = 0; const dataPoints = [0];
+            const chartData = [...transactions].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+            chartData.forEach(trx => {
+                if (trx.type === 'income' || trx.type === 'withdraw_invest') currentBalance += trx.amount;
+                if (trx.type === 'expense' || trx.type === 'deposit_invest') currentBalance -= trx.amount;
+                dataPoints.push(currentBalance);
+            });
+
+            if (dataPoints.length === 1) return;
+
+            const maxVal = Math.max(...dataPoints, 10);
+            const minVal = Math.min(...dataPoints, 0);
+            const range = maxVal - minVal || 1;
+            const stepX = w / (dataPoints.length - 1);
+
+            const isProfit = currentBalance >= 0;
+            const colorSolid = isProfit ? '#4ade80' : '#f87171';
+            const colorGlowTop = isProfit ? 'rgba(74, 222, 128, 0.4)' : 'rgba(248, 113, 113, 0.4)';
+            const padY = h * 0.15; const graphH = h - (padY * 2);
+
+            const gradient = ctx.createLinearGradient(0, 0, 0, h);
+            gradient.addColorStop(0, colorGlowTop); gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+            ctx.beginPath(); ctx.moveTo(0, h);
+            for (let i = 0; i < dataPoints.length; i++) {
+                const x = i * stepX; const y = h - padY - ((dataPoints[i] - minVal) / range) * graphH;
+                ctx.lineTo(x, y);
+            }
+            ctx.lineTo(w, h); ctx.fillStyle = gradient; ctx.fill();
+
+            ctx.beginPath(); ctx.shadowBlur = 8; ctx.shadowColor = colorSolid; ctx.lineWidth = 3; ctx.strokeStyle = colorSolid;
+            for (let i = 0; i < dataPoints.length; i++) {
+                const x = i * stepX; const y = h - padY - ((dataPoints[i] - minVal) / range) * graphH;
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+        }
+
+        function formatDate(dateString) {
+            return new Date(dateString).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        function renderHistory() {
+            historyListMain.innerHTML = '';
+            historyListInvest.innerHTML = '';
+            historyListTrade.innerHTML = '';
+
+            // 1. Render Riwayat Dompet & Mutasi Cash RDN
+            const sortedTransactions = [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
+            sortedTransactions.forEach((trx) => {
+                const originalIndex = transactions.findIndex(t => t === trx);
+                const listItem = document.createElement('li');
+                listItem.className = 'history-item';
+
+                let amountSign = '', amountClass = '', typeLabel = '';
+                const displayDate = formatDate(trx.date);
+
+                if (trx.type === 'income') { amountSign = '+ '; amountClass = 'text-green'; typeLabel = 'Masuk Dompet'; }
+                else if (trx.type === 'expense') { amountSign = '- '; amountClass = 'text-red'; typeLabel = 'Keluar Dompet'; }
+                else if (trx.type === 'deposit_invest') { amountSign = '+ '; amountClass = 'text-blue'; typeLabel = 'Uang Masuk ke RDN'; }
+                else if (trx.type === 'withdraw_invest') { amountSign = '- '; amountClass = 'text-yellow'; typeLabel = 'Tarik RDN ke Dompet'; }
+                else if (trx.type === 'buy_asset') { amountSign = '- '; amountClass = 'text-red'; typeLabel = 'Beli Aset (Memotong Cash)'; }
+                else if (trx.type === 'sell_asset') { amountSign = '+ '; amountClass = 'text-green'; typeLabel = 'Jual Aset (Cair Jadi Cash)'; }
+
+                listItem.innerHTML = `
+                    <div style="display:flex; flex-direction:column; width: 100%;">
+                        <div style="display:flex; justify-content: space-between; align-items:center;">
+                            <div class="history-info">
+                                <span class="history-desc">${trx.desc}</span>
+                                <span class="history-meta">${displayDate} • ${typeLabel}</span>
+                            </div>
+                            <span class="history-amount ${amountClass}" style="white-space: nowrap;">${amountSign}Rp ${trx.amount.toLocaleString('id-ID')}</span>
+                        </div>
+                        <div class="history-amount-action">
+                            <button class="delete-btn" onclick="deleteTransaction(${originalIndex})">Hapus Catatan</button>
+                        </div>
+                    </div>
+                `;
+
+                if (trx.type === 'income' || trx.type === 'expense') { historyListMain.appendChild(listItem); }
+                else { historyListInvest.appendChild(listItem); }
+            });
+
+            // 2. Render Daftar Aset / Jurnal Trading Aktif
+            activeTrades.forEach((trade) => {
+                const listItem = document.createElement('li');
+                listItem.className = 'history-item';
+                listItem.style.flexDirection = 'column';
+                listItem.style.alignItems = 'flex-start';
+                listItem.style.borderColor = "rgba(192, 132, 252, 0.3)";
+                listItem.style.background = "rgba(192, 132, 252, 0.05)";
+
+                listItem.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; width: 100%; margin-bottom: 8px;">
+                        <span class="history-desc" style="color: var(--accent-purple); font-size: 1.1rem; font-weight: 800;">${trade.asset}</span>
+                        <span style="font-weight: bold; color: #fff;">Modal: Rp ${Math.round(trade.totalValue).toLocaleString('id-ID')}</span>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 10px;">
+                        <span class="history-meta">Harga Beli Rata-Rata:<br><strong style="color:#fff">Rp ${trade.buyPrice.toLocaleString('id-ID')}</strong></span>
+                        <span class="history-meta" style="text-align: right;">Porsi Dimiliki:<br><strong style="color:var(--accent-blue)">${trade.qty} Lot/Koin</strong></span>
+                    </div>
+                    <div class="history-amount-action" style="width: 100%; justify-content: flex-end; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px; margin-top: 12px;">
+                        <button class="delete-btn sell-btn-small" onclick="openModal('${trade.id}', '${trade.asset}', ${trade.qty})">📈 Jual Aset / TP / CL</button>
+                    </div>
+                `;
+                historyListTrade.appendChild(listItem);
+            });
+        }
+
+        function saveData() {
+            localStorage.setItem('finDash_zones_data', JSON.stringify(transactions));
+            localStorage.setItem('finDash_trades_v4_data', JSON.stringify(activeTrades));
+        }
+
+        // === EVENT LISTENER FORMS ===
+        formMain.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const cleanAmount = parseInt(document.getElementById('amount-main').value.replace(/\./g, ''), 10);
+            if (isNaN(cleanAmount) || cleanAmount <= 0) return alert("Nominal tidak valid");
+            transactions.push({ desc: document.getElementById('desc-main').value, amount: cleanAmount, date: document.getElementById('date-main').value, type: document.getElementById('type-main').value });
+            saveData(); document.getElementById('desc-main').value = ''; document.getElementById('amount-main').value = '';
+            updateDashboard(); renderHistory();
+        });
+
+        formInvest.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const cleanAmount = parseInt(document.getElementById('amount-invest').value.replace(/\./g, ''), 10);
+            if (isNaN(cleanAmount) || cleanAmount <= 0) return alert("Nominal tidak valid");
+            transactions.push({ desc: document.getElementById('desc-invest').value, amount: cleanAmount, date: document.getElementById('date-invest').value, type: document.getElementById('type-invest').value });
+            saveData(); document.getElementById('desc-invest').value = ''; document.getElementById('amount-invest').value = '';
+            updateDashboard(); renderHistory();
+        });
+
+        // FORM JURNAL TRADING (BELI) - MEMOTONG SALDO RDN
+        formTrade.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const cleanBuyPrice = parseInt(document.getElementById('buy-trade').value.replace(/\./g, ''), 10);
+            const cleanTotalValue = parseInt(document.getElementById('value-trade').value.replace(/\./g, ''), 10);
+            const cleanQty = parseFloat(document.getElementById('qty-trade').value);
+            const tradeDate = document.getElementById('date-trade').value;
+            const assetName = document.getElementById('desc-trade').value.toUpperCase();
+
+            if (isNaN(cleanBuyPrice) || isNaN(cleanTotalValue) || isNaN(cleanQty)) return alert("Data tidak valid");
+
+            // CEK APAKAH UANG RDN CUKUP
+            if (cleanTotalValue > getInvestCash()) {
+                return alert("Gagal! Cash RDN kamu tidak cukup untuk membeli aset ini. Silakan Top Up Modal RDN terlebih dahulu.");
+            }
+
+            // Simpan ke Aset Aktif
+            const newTrade = {
+                id: Date.now().toString(),
+                asset: assetName,
+                buyPrice: cleanBuyPrice,
+                qty: cleanQty,
+                totalValue: cleanTotalValue
+            };
+            activeTrades.push(newTrade);
+
+            // Potong Uang dari Cash RDN (Bikin History Transaksi)
+            transactions.push({
+                desc: `Beli Aset: ${assetName}`,
+                amount: cleanTotalValue,
+                date: tradeDate,
+                type: 'buy_asset'
+            });
+
+            saveData();
+
+            document.getElementById('desc-trade').value = '';
+            document.getElementById('buy-trade').value = '';
+            document.getElementById('qty-trade').value = '';
+            document.getElementById('value-trade').value = '';
+            updateDashboard();
+            renderHistory();
+        });
+
+        function deleteTransaction(index) {
+            if (confirm("Hapus riwayat mutasi ini? (Catatan: Ini tidak mengubah posisi aset aktif di jurnal trading)")) {
+                transactions.splice(index, 1); saveData(); updateDashboard(); renderHistory();
+            }
+        }
+
+        // === LOGIKA MODAL JUAL ASET ===
+        function openModal(tradeId, assetName, maxQty) {
+            document.getElementById('sell-id').value = tradeId;
+            document.getElementById('sell-asset-name').innerText = `Aset: ${assetName} (Maks Jual: ${maxQty})`;
+            document.getElementById('sell-modal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('sell-modal').classList.remove('active');
+            document.getElementById('sell-qty').value = '';
+            document.getElementById('sell-total-value').value = '';
+        }
+
+        // FORM MODAL (JUAL / TP / CL) - MENAMBAH SALDO RDN (TOTAL UANG DITERIMA)
+        formSell.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const tradeId = document.getElementById('sell-id').value;
+            const tradeIndex = activeTrades.findIndex(t => t.id === tradeId);
+            if (tradeIndex === -1) return;
+
+            const sellTotalValue = parseInt(document.getElementById('sell-total-value').value.replace(/\./g, ''), 10);
+            const sellQty = parseFloat(document.getElementById('sell-qty').value);
+            const sellDate = document.getElementById('sell-date').value;
+
+            if (isNaN(sellTotalValue) || isNaN(sellQty)) return alert("Data nominal tidak valid");
+
+            const currentTrade = activeTrades[tradeIndex];
+            if (sellQty > currentTrade.qty) {
+                return alert(`Gagal! Kamu hanya memiliki ${currentTrade.qty} Lot/Koin.`);
+            }
+
+            // 1. Tambah Uang secara akurat ke Cash RDN (Total Hasil Penjualan)
+            transactions.push({
+                desc: `Jual Aset: ${currentTrade.asset} (TP/CL)`,
+                amount: sellTotalValue,
+                date: sellDate,
+                type: 'sell_asset'
+            });
+
+            // 2. Kurangi porsi kepemilikan aset secara proporsional
+            const proportionSold = sellQty / currentTrade.qty;
+            currentTrade.totalValue -= (currentTrade.totalValue * proportionSold);
+            currentTrade.qty -= sellQty;
+
+            // Jika aset habis, hapus dari jurnal
+            if (currentTrade.qty <= 0) {
+                activeTrades.splice(tradeIndex, 1);
+            }
+
+            saveData();
+            closeModal();
+            updateDashboard();
+            renderHistory();
+        });
+
+        // === FUNGSI UNDUH PDF ===
+        function downloadPDF() {
+            const printDiv = document.createElement('div');
+            printDiv.style.padding = '30px'; printDiv.style.background = '#ffffff'; printDiv.style.color = '#000000'; printDiv.style.fontFamily = 'Arial, sans-serif';
+
+            let totalIncome = 0, totalExpense = 0;
+            let investCash = 0;
+            let tableRows = '';
+
+            const sortedTransactions = [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            sortedTransactions.forEach(trx => {
+                let typeLabel = '', amountStr = '', colorCode = '#000';
+
+                if (trx.type === 'income') { typeLabel = 'Pemasukan Dompet'; amountStr = '+ Rp ' + trx.amount.toLocaleString('id-ID'); colorCode = 'green'; totalIncome += trx.amount; }
+                if (trx.type === 'expense') { typeLabel = 'Pengeluaran Dompet'; amountStr = '- Rp ' + trx.amount.toLocaleString('id-ID'); colorCode = 'red'; totalExpense += trx.amount; }
+
+                if (trx.type === 'deposit_invest') { typeLabel = 'Top Up RDN'; amountStr = 'Rp ' + trx.amount.toLocaleString('id-ID'); colorCode = 'blue'; investCash += trx.amount; totalExpense += trx.amount; }
+                if (trx.type === 'withdraw_invest') { typeLabel = 'WD RDN'; amountStr = 'Rp ' + trx.amount.toLocaleString('id-ID'); colorCode = '#b8860b'; investCash -= trx.amount; totalIncome += trx.amount; }
+
+                if (trx.type === 'buy_asset') { typeLabel = 'Beli Aset'; amountStr = '- Rp ' + trx.amount.toLocaleString('id-ID'); colorCode = 'red'; investCash -= trx.amount; }
+                if (trx.type === 'sell_asset') { typeLabel = 'Jual Aset (TP/CL)'; amountStr = '+ Rp ' + trx.amount.toLocaleString('id-ID'); colorCode = 'green'; investCash += trx.amount; }
+
+                tableRows += `<tr><td style="border: 1px solid #ddd; padding: 10px;">${formatDate(trx.date)}</td><td style="border: 1px solid #ddd; padding: 10px;">${trx.desc}</td><td style="border: 1px solid #ddd; padding: 10px;">${typeLabel}</td><td style="border: 1px solid #ddd; padding: 10px; text-align: right; font-weight: bold; color: ${colorCode};">${amountStr}</td></tr>`;
+            });
+
+            let tradeRows = '';
+            let activeAssetValue = 0;
+            if (activeTrades.length > 0) {
+                tradeRows = `
+                    <h3 style="margin-top: 30px; color: #111;">Posisi Aset Portofolio Aktif</h3>
+                    <table style="width: 100%; border-collapse: collapse; margin-bottom: 30px; font-size: 14px;">
+                        <thead>
+                            <tr style="background-color: #f3e8ff; color: #333;">
+                                <th style="border: 1px solid #ddd; padding: 10px; text-align: left;">Nama Aset</th>
+                                <th style="border: 1px solid #ddd; padding: 10px; text-align: left;">Harga Rata-Rata Beli</th>
+                                <th style="border: 1px solid #ddd; padding: 10px; text-align: right;">Jumlah Dimiliki (Lot/Koin)</th>
+                                <th style="border: 1px solid #ddd; padding: 10px; text-align: right;">Sisa Modal Berjalan</th>
+                            </tr>
+                        </thead>
+                        <tbody>`;
+
+                activeTrades.forEach(trade => {
+                    activeAssetValue += trade.totalValue;
+                    tradeRows += `
+                        <tr>
+                            <td style="border: 1px solid #ddd; padding: 10px; font-weight: bold; color: #7e22ce;">${trade.asset}</td>
+                            <td style="border: 1px solid #ddd; padding: 10px;">Rp ${trade.buyPrice.toLocaleString('id-ID')}</td>
+                            <td style="border: 1px solid #ddd; padding: 10px; text-align: right; color: #000; font-weight: bold;">${trade.qty}</td>
+                            <td style="border: 1px solid #ddd; padding: 10px; text-align: right; color: blue; font-weight: bold;">Rp ${Math.round(trade.totalValue).toLocaleString('id-ID')}</td>
+                        </tr>`;
+                });
+                tradeRows += `</tbody></table>`;
+            }
+
+            const activeBalance = totalIncome - totalExpense;
+            const totalPortofolio = investCash + activeAssetValue;
+
+            printDiv.innerHTML = `
+                <h2 style="text-align: center; margin-bottom: 5px; color: #111;">Laporan Keuangan & Portofolio FinDash</h2>
+                <p style="text-align: center; font-size: 12px; color: #666; margin-bottom: 30px;">Periode Cetak: ${new Date().toLocaleString('id-ID')}</p>
+                
+                <h3 style="margin-top: 0; color: #111;">Riwayat Arus Kas Global</h3>
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 30px; font-size: 14px;">
+                    <thead><tr style="background-color: #f4f4f5; color: #333;"><th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Tanggal</th><th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Keterangan</th><th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Kategori</th><th style="border: 1px solid #ddd; padding: 12px; text-align: right;">Nominal</th></tr></thead>
+                    <tbody>${tableRows.length > 0 ? tableRows : '<tr><td colspan="4" style="text-align:center; padding: 20px;">Belum ada data transaksi</td></tr>'}</tbody>
+                </table>
+
+                ${tradeRows}
+
+                <div style="background: #f8fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 20px;">
+                    <h3 style="margin-top: 0; color: #0f172a; font-size: 16px;">Ringkasan Akhir Kekayaan</h3>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 15px;"><span>1. Saldo Aktif Dompet (Cash Harian):</span><strong style="color: ${activeBalance >= 0 ? 'green' : 'red'};">Rp ${activeBalance.toLocaleString('id-ID')}</strong></div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 15px;"><span>2. Cash RDN (Nganggur di Exchange):</span><strong style="color: #64748b;">Rp ${investCash.toLocaleString('id-ID')}</strong></div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 15px;"><span>3. Modal Aset Berjalan:</span><strong style="color: #7e22ce;">Rp ${Math.round(activeAssetValue).toLocaleString('id-ID')}</strong></div>
+                    <hr style="border: 0; border-top: 1px dashed #cbd5e1; margin: 10px 0;">
+                    <div style="display: flex; justify-content: space-between; font-size: 16px;"><span><strong>Total Nilai Portofolio (2+3):</strong></span><strong style="color: blue;">Rp ${totalPortofolio.toLocaleString('id-ID')}</strong></div>
+                </div>
+            `;
+
+            html2pdf().set({ margin: 15, filename: 'Laporan_FinDash_Lengkap.pdf', image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } }).from(printDiv).save();
+        }
+
+        updateDashboard(); renderHistory();
+    </script>
+</body>
+
+</html>
